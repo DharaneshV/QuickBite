@@ -42,4 +42,29 @@ describe('CartService', () => {
     service.updateQuantity(1, 0);
     expect(service.isEmpty()).toBe(true);
   });
+
+  it('rejects unavailable or out-of-stock products and clears cart', () => {
+    const unavailableRes = service.addItem({ ...burger, isAvailable: false }, 1);
+    expect(unavailableRes.added).toBe(false);
+
+    const outOfStockRes = service.addItem({ ...burger, stockQuantity: 0 }, 1);
+    expect(outOfStockRes.added).toBe(false);
+
+    service.addItem(burger, 1);
+    service.addItem(burger, 1);
+    expect(service.itemCount()).toBe(2);
+
+    service.clearCart();
+    expect(service.isEmpty()).toBe(true);
+  });
+
+  it('handles corrupted localStorage cart data safely', () => {
+    localStorage.setItem('quickbite_cart_items', '{invalid-json');
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({});
+    const freshService = TestBed.inject(CartService);
+
+    expect(freshService.isEmpty()).toBe(true);
+    expect(localStorage.getItem('quickbite_cart_items')).toBeNull();
+  });
 });
